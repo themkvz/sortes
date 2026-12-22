@@ -316,7 +316,7 @@
 
     "@remix-run/multipart-parser": ["@remix-run/multipart-parser@1.1.0", "", { "dependencies": { "@remix-run/headers": "^1.0.1" } }, "sha512-/iDclaeK2fAPLJQsAfLv5FPLJU/uVN+pONs+byyF4IXGMRP7of1Ke40k1keZ6pM6vmFqmY0p2Wuj0QzkR6ECew=="],
 
-    "@remix-run/multiple-import-maps-polyfill": ["@remix-run/multiple-import-maps-polyfill@1.0.0", "", { "dependencies": { "es-module-lexer": "^2.0.0" } }, "sha512-I++z1w3+TuRKIaRYCd9EUboCycebTLywr6M75bg+CgUfP8a0sHkP9lP4mTl5QkRLeerV/1MBf55m/DbQUX9v1Q=="],
+    "@remix-run/multiple-import-maps-polyfill": ["@remix-run/multiple-import-maps-polyfill@1.0.2", "", { "dependencies": { "es-module-lexer": "^2.3.0" } }, "sha512-ixqLrvllKHxek3yaGbt2//XjFs/vpZAgtGT/H/MFutZZwFS+TLb85hObnLeizDELTBL9DiWYDxhI7JKLbPGmng=="],
 
     "@remix-run/node-fetch-server": ["@remix-run/node-fetch-server@1.0.0", "", {}, "sha512-M/zI70dmLQdIae+mG95XecvoI3uw0o/ZwflsMAFtaQA/MceznyKaT8aSPvvGVK6yRufzQrY++Ohwei7EhyY3qw=="],
 
