@@ -1,5 +1,4 @@
-import { expect } from 'remix/assert'
-import { test } from 'remix/test'
+import { expect, test } from 'bun:test'
 
 import { normalizeQuestion } from '../reading.ts'
 import { developerDeck } from './developer.ts'

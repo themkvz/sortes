@@ -19,10 +19,10 @@ import { canStartDrag, startCardDrag } from './drag-gesture.ts'
 import { HiddenDeck } from './hidden-deck.tsx'
 import { Icon } from './icons.tsx'
 import { ctaMagicStyle } from './magic.styles.ts'
-import * as readingStyles from './reading.styles.ts'
 import * as boardStyles from './reading-board.styles.ts'
 import { ReadingResult } from './reading-result.tsx'
 import { ReadingSpread } from './reading-spread.tsx'
+import * as readingStyles from './reading.styles.ts'
 import { forgetReading, saveReading } from './saved-reading.ts'
 import { ShareReading } from './share-reading.tsx'
 import { SiteHeader } from './site-header.tsx'
@@ -46,12 +46,12 @@ export const ReadingBoard = clientEntry(
         isTarget: (positionId) => canPlace(board.reading, positionId),
         onChange: () => {
           suppressDragClick = true
-          handle.update()
+          void handle.update()
         },
         onDrop: put,
         onEnd: () => {
           gesture = null
-          handle.update()
+          void handle.update()
         },
       })
     }
@@ -69,7 +69,7 @@ export const ReadingBoard = clientEntry(
         // The server accepted a reading this build rejects: leave a tombstone, so the next load
         // agrees with this idle board. The first seal of a new reading supersedes it.
         if (restored && !restored.success) forgetReading()
-        handle.update()
+        void handle.update()
         return
       }
       focus(
@@ -91,7 +91,7 @@ export const ReadingBoard = clientEntry(
         target.focus({ preventScroll: true })
         target.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' })
       })
-      handle.update()
+      void handle.update()
     }
 
     const startReading = () => {
@@ -99,7 +99,7 @@ export const ReadingBoard = clientEntry(
       if (next === board) return
       board = next
       if (board.reading.status === 'idle') {
-        handle.update()
+        void handle.update()
         return
       }
       save()
@@ -114,7 +114,7 @@ export const ReadingBoard = clientEntry(
       save()
       const index = nextChoice(board.reading, choiceIndex)
       if (board.reading.status === 'ready') focus('[data-reveal]')
-      else if (index === undefined) handle.update()
+      else if (index === undefined) void handle.update()
       else focus(`[data-choice="${index}"]`)
     }
 
@@ -193,7 +193,7 @@ export const ReadingBoard = clientEntry(
               if (event.key !== 'Escape' || (!gesture && board.pending === null)) return
               if (gesture) suppressDragClick = true
               board = clearPending(board)
-              gesture ? gesture.cancel(true) : handle.update()
+              void (gesture ? gesture.cancel(true) : handle.update())
             }),
           ]}
         >
@@ -228,7 +228,7 @@ export const ReadingBoard = clientEntry(
                         on('input', (event) => {
                           draft = event.currentTarget.value
                           board = clearError(board)
-                          handle.update()
+                          void handle.update()
                         }),
                       ]}
                     />
@@ -287,7 +287,7 @@ export const ReadingBoard = clientEntry(
                 onFocusInput={() => focus('input')}
                 onChoose={(index) => {
                   board = choose(board, index)
-                  handle.update()
+                  void handle.update()
                 }}
                 onBeginGesture={beginGesture}
               />

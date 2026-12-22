@@ -1,5 +1,5 @@
-import { expect } from 'remix/assert'
-import { describe, test } from 'remix/test'
+import { describe, expect, test } from 'bun:test'
+
 import { createAppRouter } from '../router.tsx'
 import { routes } from '../routes.ts'
 

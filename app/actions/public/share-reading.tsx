@@ -59,7 +59,7 @@ export function ShareReading(handle: Handle<{ reading: SharedReading }>) {
                 url = new URL(routes.sharedReading.href({ payload }), window.location.origin).href
                 status = ''
                 dialog?.close()
-                handle.update()
+                void handle.update()
                 try {
                   if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
                   await navigator.clipboard.writeText(url)
@@ -69,7 +69,7 @@ export function ShareReading(handle: Handle<{ reading: SharedReading }>) {
                   if (handle.signal.aborted) return
                   status = 'Could not copy. Select and copy the link below.'
                 }
-                handle.update()
+                void handle.update()
               }),
             ]}
           >

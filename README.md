@@ -64,15 +64,13 @@ Notable decisions:
 
 | Tool       | Version  | Role                                     |
 | ---------- | -------- | ---------------------------------------- |
-| Remix      | `3.1.0`  | Router, components, asset server, tests  |
-| Bun        | `1.4.4`  | Runtime and package manager (`bun.lock`) |
-| TypeScript | `7.0.2`  | Type checks (`tsc --noEmit`)             |
-| Biome      | `2.6.4`  | Lint and import order                    |
-| Playwright | `1.64.1` | Browser and E2E tests                    |
+| Remix      | `3.1.0`  | Router, components, asset server                                        |
+| Bun        | `1.5.0`  | Runtime, package manager, formatter, linter, type checker, test runner |
+| Playwright | `1.64.1` | Browser control in E2E tests                                            |
 
 ## Getting started
 
-Requirements: Bun `1.4.4`+. Docker only for the container steps. No separate Node.js install.
+Requirements: Bun `1.5.0`+. Docker only for the container steps. No separate Node.js install.
 
 ```sh
 bun install --frozen-lockfile
@@ -88,18 +86,19 @@ No `.env` file is needed for local work; see [Environment](#environment).
 | ----------------------- | ---------------------------------------------------------- |
 | `bun run dev`           | Development server (`bun --watch`, full restart on change) |
 | `bun run start`         | Production server                                          |
-| `bun run typecheck`     | `tsc --noEmit`                                             |
+| `bun run check`         | Type check with `bun check`                                |
 | `bun run test`          | All tests                                                  |
 | `bun run test:server`   | Server tests                                               |
-| `bun run test:browser`  | Browser and E2E tests (Playwright)                         |
-| `bun run format`        | Format with `bun fmt`                                      |
-| `bun run lint`          | Biome lint and import order                                |
-| `bun run check`         | Format check + lint                                        |
-| `bun run check:fix`     | Apply formatting and safe Biome fixes                      |
-| `bun run verify`        | `check` + `typecheck` + all tests                          |
+| `bun run test:browser`  | Browser tests (Playwright)                                 |
+| `bun run test:watch`    | Tests in watch mode                                        |
+| `bun run format`        | Format with `bun fmt`, including import order              |
+| `bun run format:check`  | Format check                                               |
+| `bun run lint`          | `bun lint` with type-aware and accessibility rules         |
+| `bun run fix`           | Apply formatting and safe lint fixes                       |
+| `bun run verify`        | `format:check` + `lint` + `check` + all tests              |
 | `bun run doctor`        | Remix environment diagnostics                              |
 
-Git hooks: **pre-commit** runs a read-only format and Biome check and never stages fixes;
+Git hooks: **pre-commit** runs a read-only format and lint check and never stages fixes;
 **pre-push** runs `bun run verify`. There is no hosted CI.
 
 ## Testing
@@ -111,15 +110,15 @@ bun run verify
 
 - `*.test.ts` runs on the server: domain rules, the share codec, cookie sealing, environment
   validation, routing, 404/500 handling, and graceful shutdown on `SIGTERM`.
-- `*.test.browser.tsx` runs components in Chromium.
-- `*.test.e2e.ts` drives a real server with Playwright: the full reading flow, mouse drag and
-  cancel, keyboard flow at 320–1440 px, no-JavaScript sharing, and failed image loads.
+- `tests/browser/*.e2e.test.ts` drives Chromium with Playwright: the board component on its own,
+  and against a real server the full reading flow, mouse drag and cancel, keyboard flow at
+  320–1440 px, no-JavaScript sharing, and failed image loads.
 
 Run one file or one test:
 
 ```sh
-NODE_ENV=test bun x --bun --no-install remix test reading
-NODE_ENV=test bun x --bun --no-install remix test reading --only 'Suite > test name'
+bun test reading
+bun test reading -t 'test name'
 ```
 
 ## Environment

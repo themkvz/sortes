@@ -1,12 +1,13 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
+
 import { developerDeck } from '../domain/tarot/decks/developer.ts'
 import type { SharedReading } from '../domain/tarot/share.ts'
 import { Document } from './document.tsx'
 import { PageShell } from './home-page.tsx'
 import { CardDetails } from './public/card-details.tsx'
-import * as readingStyles from './public/reading.styles.ts'
 import { ReadingResult } from './public/reading-result.tsx'
+import * as readingStyles from './public/reading.styles.ts'
 import { RevealedCard } from './public/revealed-card.tsx'
 import { SiteHeader } from './public/site-header.tsx'
 

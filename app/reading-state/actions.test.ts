@@ -1,5 +1,4 @@
-import { expect } from 'remix/assert'
-import { describe, test } from 'remix/test'
+import { describe, expect, test } from 'bun:test'
 
 import { developerDeck } from '../domain/tarot/decks/developer.ts'
 import { idle, place, reveal, start } from '../domain/tarot/reading.ts'
@@ -311,7 +310,7 @@ describe('home page restore', () => {
     const original = console.log
     const lines: string[] = []
     console.log = (...args: unknown[]) => lines.push(args.join(' '))
-    let token = ''
+    let token: string
     try {
       token = tokenOf(await seal(draft()))
       await home(token)

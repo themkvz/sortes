@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM oven/bun:1.4.4-slim AS base
+FROM oven/bun:1.5.0-slim AS base
 WORKDIR /app
 
 FROM base AS deps

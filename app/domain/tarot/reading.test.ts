@@ -1,12 +1,12 @@
+import { describe, expect, test } from 'bun:test'
+
 import * as assert from 'remix/assert'
-import { expect } from 'remix/assert'
-import { describe, test } from 'remix/test'
 
 import type { Deck } from './deck.ts'
 import { developerDeck } from './decks/developer.ts'
 import {
-  type Interpretation,
   idle,
+  type Interpretation,
   normalizeQuestion,
   place,
   type ReadingState,

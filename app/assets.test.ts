@@ -1,5 +1,6 @@
+import { test } from 'bun:test'
+
 import * as assert from 'remix/assert'
-import { test } from 'remix/test'
 
 import { developerDeck } from './domain/tarot/decks/developer.ts'
 import { createAppRouter } from './router.tsx'

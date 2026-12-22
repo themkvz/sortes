@@ -1,7 +1,14 @@
-import type { BrowserContextOptions, Page } from 'playwright'
-import { expect } from 'remix/assert'
-import { createTestServer } from 'remix/node-fetch-server/test'
-import { describe, type TestContext, test } from 'remix/test'
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  onTestFinished,
+  setDefaultTimeout,
+  test,
+} from 'bun:test'
+
+import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright'
 
 import { developerDeck } from '../../app/domain/tarot/decks/developer.ts'
 import { idle, place, reveal, start as startReading } from '../../app/domain/tarot/reading.ts'
@@ -48,15 +55,34 @@ function monitor(target: Page, errors: string[], unexpectedRequests: string[]) {
   })
 }
 
-async function setup(t: TestContext) {
+let browser: Browser
+setDefaultTimeout(30_000)
+beforeAll(async () => {
+  browser = await chromium.launch()
+})
+afterAll(() => browser.close())
+
+/** Serves a fresh app on a free port and opens it in its own browser context. */
+async function serve() {
+  const router = createAppRouter()
+  const server = Bun.serve({ port: 0, fetch: (request) => router.fetch(request) })
+  const context = await browser.newContext({ baseURL: server.url.href })
+  onTestFinished(async () => {
+    await context.close()
+    await server.stop(true)
+  })
+  return context.newPage()
+}
+
+async function setup() {
   const errors: string[] = []
   const unexpectedRequests: string[] = []
-  const page = await t.serve(await createTestServer(createAppRouter().fetch))
+  const page = await serve()
   monitor(page, errors, unexpectedRequests)
   await page.goto('/')
   await waitIdle(page)
   await page.unroute('**/cards/card-back.webp')
-  t.after(() => {
+  onTestFinished(() => {
     expect(errors).toEqual([])
     expect(unexpectedRequests).toEqual([])
   })
@@ -357,8 +383,8 @@ describe('reading experience', () => {
   test(
     'places mouse-dragged cards once, keeps identity hidden, and preserves the reveal gate',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       page.setDefaultTimeout(2_000)
       await page.setViewportSize({ width: 1440, height: 1400 })
       await start(page, 'desktop drag placement')
@@ -417,8 +443,8 @@ describe('reading experience', () => {
     },
   )
 
-  test('keeps the deck compact, ordered, and reachable at layout boundaries', async (t) => {
-    const { page } = await setup(t)
+  test('keeps the deck compact, ordered, and reachable at layout boundaries', async () => {
+    const { page } = await setup()
     page.setDefaultTimeout(2_000)
     await start(page, 'deck layout boundaries')
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -509,8 +535,8 @@ describe('reading experience', () => {
   test(
     'rejects invalid drops and Escape cancellation while keeping later click and keyboard actions usable',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       await page.setViewportSize({ width: 1440, height: 1400 })
       await start(page, 'desktop drag cancellation')
       // Placed cards leave the deck, so address choices by their stable index, not list position.
@@ -604,11 +630,11 @@ describe('reading experience', () => {
   test(
     'keeps a mouse drag when touch pointer capture is lost on the source',
     { timeout: 30_000 },
-    async (t) => {
-      const { page, errors, unexpectedRequests } = await setup(t)
+    async () => {
+      const { page, errors, unexpectedRequests } = await setup()
       page.setDefaultTimeout(2_000)
       const hybrid = await openPage(page, errors, unexpectedRequests, { hasTouch: true })
-      t.after(() => hybrid.context.close())
+      onTestFinished(() => hybrid.context.close())
       const target = hybrid.page
       target.setDefaultTimeout(2_000)
       await target.setViewportSize({ width: 1440, height: 1400 })
@@ -639,8 +665,8 @@ describe('reading experience', () => {
   test(
     'replaces a pending choice, supports Escape, and places cards once with focus recovery',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       await start(page, 'placement flow')
       // Placed cards leave the deck, so address choices by their stable index, not list position.
       const choices = { nth: (index: number) => page.locator(`[data-choice="${index}"]`) }
@@ -715,10 +741,10 @@ describe('reading experience', () => {
   test(
     'reveals only selected identities, permits noncanonical order, and renders the exact verdict',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       await page.evaluate(() => {
-        const animate = Element.prototype.animate
+        const animate: Element['animate'] = Reflect.get(Element.prototype, 'animate')
         Object.defineProperty(window, '__revealAnimations', { value: [] })
         Object.defineProperty(window, '__revealedFrames', { value: [] })
         // One animation per reveal: the whole card turns over.
@@ -1003,8 +1029,8 @@ describe('reading experience', () => {
   test(
     'a delayed older seal during Reveal all does not replace the completed reading',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       const question = 'delayed reveal all seal'
       await saveAfter(page, { placed: 0, revealed: 0 }, () => start(page, question))
       for (let index = 0; index < 3; index++) {
@@ -1047,8 +1073,8 @@ describe('reading experience', () => {
     },
   )
 
-  test('reveal all turns the remaining cards and completes the reading', async (t) => {
-    const { page } = await setup(t)
+  test('reveal all turns the remaining cards and completes the reading', async () => {
+    const { page } = await setup()
     await start(page, 'reveal all question')
     expect(await page.locator('[data-reveal-all]').count()).toBe(0)
     for (let index = 0; index < 3; index++) {
@@ -1064,8 +1090,8 @@ describe('reading experience', () => {
     await page.waitForFunction(() => document.activeElement?.matches('[data-verdict]'))
   })
 
-  test('restores a reading after a reload while choosing', { timeout: 30_000 }, async (t) => {
-    const { page } = await setup(t)
+  test('restores a reading after a reload while choosing', { timeout: 30_000 }, async () => {
+    const { page } = await setup()
     const question = 'reload while choosing'
     await saveAfter(page, { placed: 0, revealed: 0 }, () => start(page, question))
     await onlySealedReading(page, question)
@@ -1131,10 +1157,10 @@ describe('reading experience', () => {
     await verdictFor(page, question)
   })
 
-  test('restores revealed cards settled after a reload during reveals', async (t) => {
-    const { page } = await setup(t)
+  test('restores revealed cards settled after a reload during reveals', async () => {
+    const { page } = await setup()
     await page.addInitScript(() => {
-      const animate = Element.prototype.animate
+      const animate: Element['animate'] = Reflect.get(Element.prototype, 'animate')
       const animations: Animation[] = []
       Object.defineProperty(window, '__revealAnimations', { value: animations })
       Element.prototype.animate = function (...args) {
@@ -1187,8 +1213,8 @@ describe('reading experience', () => {
   test(
     'restores a completed reading without replaying effects, and Ask again clears it',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       const question = 'reload after completion'
       await saveAfter(page, { placed: 3, revealed: 3 }, () => complete(page, question))
       await onlySealedReading(page, question)
@@ -1228,8 +1254,8 @@ describe('reading experience', () => {
     },
   )
 
-  test('restores the reading after leaving and returning with back and forward', async (t) => {
-    const { page } = await setup(t)
+  test('restores the reading after leaving and returning with back and forward', async () => {
+    const { page } = await setup()
     const question = 'back and forward return'
     await start(page, question)
     await page.getByRole('button', { name: 'Choose hidden card 5' }).click()
@@ -1256,8 +1282,8 @@ describe('reading experience', () => {
     await restoredBoard()
   })
 
-  test('starts fresh and clears the cookie when it is tampered with or removed', async (t) => {
-    const { page } = await setup(t)
+  test('starts fresh and clears the cookie when it is tampered with or removed', async () => {
+    const { page } = await setup()
     for (const change of ['tamper', 'remove'] as const) {
       await saveAfter(page, { placed: 0, revealed: 0 }, () => start(page, `${change} saved token`))
       const cookie = await readingCookie(page)
@@ -1279,11 +1305,11 @@ describe('reading experience', () => {
     }
   })
 
-  test('another tab shares the saved reading while the first tab keeps it', async (t) => {
-    const { page, errors, unexpectedRequests } = await setup(t)
+  test('another tab shares the saved reading while the first tab keeps it', async () => {
+    const { page, errors, unexpectedRequests } = await setup()
     // The default test page owns its context, so both tabs share a context opened here.
     const first = await openPage(page, errors, unexpectedRequests)
-    t.after(() => first.context.close())
+    onTestFinished(() => first.context.close())
     const question = 'first tab reading'
     await saveAfter(first.page, { placed: 0, revealed: 0 }, () => start(first.page, question))
     const other = await first.context.newPage()
@@ -1307,8 +1333,8 @@ describe('reading experience', () => {
     await onlySealedReading(first.page, question)
   })
 
-  test('saves nothing for an unstarted question or an unplaced selection', async (t) => {
-    const { page } = await setup(t)
+  test('saves nothing for an unstarted question or an unplaced selection', async () => {
+    const { page } = await setup()
     await page.getByRole('textbox', { name: 'YOUR QUESTION' }).fill('private-question never asked')
     await page.reload()
     await waitIdle(page)
@@ -1331,15 +1357,15 @@ describe('reading experience', () => {
     expect(await page.locator('[data-choice]:not(:disabled)').count()).toBe(9)
   })
 
-  test('requires consent before creating a link and copies only after confirmation', async (t) => {
-    const { page } = await setup(t)
+  test('requires consent before creating a link and copies only after confirmation', async () => {
+    const { page } = await setup()
     expect(await page.getByRole('button', { name: 'Share', exact: true }).count()).toBe(0)
     await page.evaluate(() => {
       const writes: string[] = []
       Object.defineProperty(window, '__clipboardWrites', { value: writes })
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
-        value: { writeText: async (value: string) => writes.push(value) },
+        value: { writeText: (value: string) => Promise.resolve(writes.push(value)) },
       })
     })
     await complete(page, 'share consent question')
@@ -1390,9 +1416,9 @@ describe('reading experience', () => {
     expect(new URL(copied[0]).pathname).toMatch(/^\/r\//)
   })
 
-  test('shows a selectable URL when clipboard access rejects or is absent', async (t) => {
+  test('shows a selectable URL when clipboard access rejects or is absent', async () => {
     for (const clipboard of ['rejected', 'absent'] as const) {
-      const { page, errors, unexpectedRequests } = await setup(t)
+      const { page, errors, unexpectedRequests } = await setup()
       await page.evaluate((mode) => {
         if (mode === 'absent') {
           Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
@@ -1420,8 +1446,8 @@ describe('reading experience', () => {
     }
   })
 
-  test('serves shared results without JavaScript and recovers from invalid links', async (t) => {
-    const { page, errors, unexpectedRequests } = await setup(t)
+  test('serves shared results without JavaScript and recovers from invalid links', async () => {
+    const { page, errors, unexpectedRequests } = await setup()
     await complete(page, 'shared server rendered question')
     await page.getByRole('button', { name: 'Share', exact: true }).click()
     await page.getByRole('button', { name: 'Share anyway' }).click()
@@ -1433,7 +1459,7 @@ describe('reading experience', () => {
       { javaScriptEnabled: false, viewport: { width: 320, height: 900 } },
       false,
     )
-    t.after(() => noJs.context.close())
+    onTestFinished(() => noJs.context.close())
     await noJs.page.route('**/cards/developer/fronts/*.webp', (route) => route.abort())
     const response = await noJs.page.goto(sharedUrl)
     expect(response?.status()).toBe(200)
@@ -1469,8 +1495,8 @@ describe('reading experience', () => {
     expect(unexpectedRequests).toEqual([])
   })
 
-  test('restart discards a pending clipboard result and requires fresh confirmation', async (t) => {
-    const { page } = await setup(t)
+  test('restart discards a pending clipboard result and requires fresh confirmation', async () => {
+    const { page } = await setup()
     await page.evaluate(() => {
       let resolveCopy!: () => void
       const pending = new Promise<void>((resolve) => (resolveCopy = resolve))
@@ -1498,8 +1524,8 @@ describe('reading experience', () => {
     test(
       `supports keyboard flow at ${width} px with reduced motion`,
       { timeout: 30_000 },
-      async (t) => {
-        const { page } = await setup(t)
+      async () => {
+        const { page } = await setup()
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await page.setViewportSize({ width, height: 900 })
         await complete(page, `acceptance-question-keyboard-${width}`, 'keyboard')
@@ -1539,13 +1565,13 @@ describe('reading experience', () => {
     )
   }
 
-  test('supports touch and no-JavaScript entry', { timeout: 30_000 }, async (t) => {
-    const { page, errors, unexpectedRequests } = await setup(t)
+  test('supports touch and no-JavaScript entry', { timeout: 30_000 }, async () => {
+    const { page, errors, unexpectedRequests } = await setup()
     const touch = await openPage(page, errors, unexpectedRequests, {
       viewport: { width: 390, height: 844 },
       hasTouch: true,
     })
-    t.after(() => touch.context.close())
+    onTestFinished(() => touch.context.close())
     await complete(touch.page, 'acceptance-question-tap', 'tap')
     await verdictFor(touch.page, 'acceptance-question-tap')
     await onlySealedReading(touch.page, 'acceptance-question-tap')
@@ -1556,7 +1582,7 @@ describe('reading experience', () => {
       { javaScriptEnabled: false },
       false,
     )
-    t.after(() => noJs.context.close())
+    onTestFinished(() => noJs.context.close())
     expect((await noJs.page.request.get(noJs.page.url())).status()).toBe(200)
     expect(await noJs.page.locator('body').textContent()).toContain(
       'This reading experience requires JavaScript.',
@@ -1568,8 +1594,8 @@ describe('reading experience', () => {
   test(
     'uses shared card-back artwork and completes when the image request fails',
     { timeout: 30_000 },
-    async (t) => {
-      const { page } = await setup(t)
+    async () => {
+      const { page } = await setup()
       await page.addInitScript(() => {
         Object.defineProperty(Element.prototype, 'animate', { value: undefined })
       })
