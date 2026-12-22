@@ -31,5 +31,6 @@ test('does not serve test, environment, or server files', async () => {
     const response = await router.fetch(new Request(`http://localhost${path}`))
 
     assert.equal(response.status, 404, path)
+    assert.equal(response.headers.get('Cache-Control'), 'no-store', path)
   }
 })

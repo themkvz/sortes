@@ -16,7 +16,12 @@ const sharedReadingHeaders = {
 export default createController(routes, {
   actions: {
     async assets(context) {
-      return (await assets.fetch(context.request)) ?? new Response('Not Found', { status: 404 })
+      const asset = await assets.fetch(context.request)
+      // no-store: a CDN would cache a 404 from the old container during a deploy rollover.
+      return (
+        asset ??
+        new Response('Not Found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
+      )
     },
     async home(context) {
       const { snapshot, headers } = await savedReading(context.request)
