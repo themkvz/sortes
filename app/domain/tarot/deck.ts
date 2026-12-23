@@ -12,7 +12,7 @@ export interface Card {
   readonly id: string
   readonly name: string
   readonly shortDescription: string
-  readonly meanings: Readonly<Record<string, CardMeaning>>
+  readonly meanings: Readonly<Record<string, ReadonlyArray<CardMeaning>>>
 }
 
 export interface Deck {

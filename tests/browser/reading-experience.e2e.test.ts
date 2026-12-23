@@ -158,6 +158,10 @@ async function complete(
   return target
 }
 
+function meaningsOf(card: (typeof developerDeck.cards)[number]) {
+  return positions.flatMap((position) => card.meanings[position.id].map(({ text }) => text))
+}
+
 async function readingCookie(target: Page) {
   return (await target.context().cookies()).find((cookie) => cookie.name === COOKIE_NAME)
 }
@@ -207,7 +211,7 @@ async function onlySealedReading(target: Page, question: string) {
     expect(text).not.toContain(question)
     for (const card of developerDeck.cards) {
       expect(text).not.toContain(card.name)
-      expect(text).not.toContain(card.meanings.context.text)
+      for (const meaning of card.meanings.context) expect(text).not.toContain(meaning.text)
     }
   }
   for (const card of developerDeck.cards) expect(raw).not.toContain(card.id)
@@ -757,6 +761,10 @@ describe('reading experience', () => {
           return animation
         }
       })
+      // An order-keeping shuffle fixes the cards, so this question is known to use a second variant.
+      await page.evaluate(() => {
+        Math.random = () => 0.999
+      })
       await start(page, 'privacy sentinel question')
       expect(await page.getByRole('button', { name: 'Share', exact: true }).count()).toBe(0)
       const choices = page.getByRole('button', { name: /^Choose hidden card \d+$/ })
@@ -780,13 +788,13 @@ describe('reading experience', () => {
         expect(initial).not.toContain(card.name)
         expect(initial).not.toContain(card.shortDescription)
         expect(initialLabels).not.toContain(card.name)
-        for (const position of positions) {
-          expect(initial).not.toContain(card.meanings[position.id].text)
-        }
+        for (const text of meaningsOf(card)) expect(initial).not.toContain(text)
       }
       expect(await page.locator('img[data-front-art]').count()).toBe(0)
       const order = [positions[2], positions[0], positions[1]]
       const revealed = new Map<string, (typeof developerDeck.cards)[number]>()
+      const meaningsAtReveal = new Map<string, string>()
+      let secondVariants = 0
       for (let index = 0; index < order.length; index++) {
         const before = (await page.locator('body').textContent()) ?? ''
         await page.getByRole('button', { name: `Reveal ${order[index].label} card` }).click()
@@ -805,9 +813,11 @@ describe('reading experience', () => {
         expect(await heading.textContent()).toContain(card.name)
         expect(await heading.textContent()).toContain(order[index].label)
         expect(await page.getByText(card.shortDescription, { exact: true }).count()).toBe(1)
-        expect(
-          await page.getByText(card.meanings[order[index].id].text, { exact: true }).count(),
-        ).toBe(1)
+        const meaning = (await details.locator('[data-detail-meaning]').textContent()) ?? ''
+        const variant = card.meanings[order[index].id].findIndex(({ text }) => text === meaning)
+        expect(variant).toBeGreaterThanOrEqual(0)
+        if (variant > 0) secondVariants++
+        meaningsAtReveal.set(order[index].id, meaning)
         expect(await page.locator('[data-card-details]').count()).toBe(index + 1)
         const front = page.locator(`[data-front-art][src$="/${card.id}.webp"]`)
         await front.waitFor({ state: 'visible' })
@@ -912,7 +922,6 @@ describe('reading experience', () => {
           await page.emulateMedia({ reducedMotion: 'no-preference' })
         }
         expect(after).toContain(card.shortDescription)
-        expect(after).toContain(card.meanings[order[index].id].text)
         expect(await details.textContent()).toContain(order[index].label)
         if (index < 2) {
           expect(await page.locator('[data-verdict]').count()).toBe(0)
@@ -930,17 +939,14 @@ describe('reading experience', () => {
             )
           const visibleText = [...revealed.values()].flatMap((revealedCard) => [
             revealedCard.shortDescription,
-            ...positions.map((position) => revealedCard.meanings[position.id].text),
+            ...meaningsOf(revealedCard),
           ])
           for (const hiddenCard of developerDeck.cards.filter(
             (item) => ![...revealed.values()].some((visible) => visible.id === item.id),
           )) {
             expect(domText).not.toContain(hiddenCard.name)
             expect(ariaText).not.toContain(hiddenCard.name)
-            const hiddenText = [
-              hiddenCard.shortDescription,
-              ...positions.map((position) => hiddenCard.meanings[position.id].text),
-            ]
+            const hiddenText = [hiddenCard.shortDescription, ...meaningsOf(hiddenCard)]
             for (const text of hiddenText) {
               if (visibleText.includes(text)) continue
               expect(domText).not.toContain(text)
@@ -992,8 +998,11 @@ describe('reading experience', () => {
         const card = revealed.get(position.id)
         if (!card) throw new Error(`No revealed card recorded for ${position.id}`)
         expect(faces[positions.indexOf(position)]).toContain(card.name)
-        expect(faces[positions.indexOf(position)]).toContain(card.meanings[position.id].text)
+        const meaning = meaningsAtReveal.get(position.id)
+        if (!meaning) throw new Error(`No meaning recorded for ${position.id}`)
+        expect(faces[positions.indexOf(position)]).toContain(meaning)
       }
+      expect(secondVariants).toBeGreaterThan(0)
       expect(await page.getByRole('button', { name: /Reveal all/i }).count()).toBe(0)
       expect(await page.getByRole('button', { name: 'Share' }).count()).toBe(1)
       await onlySealedReading(page, 'privacy sentinel question')

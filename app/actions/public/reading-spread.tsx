@@ -3,7 +3,7 @@ import { on } from 'remix/component'
 
 import { developerDeck } from '../../domain/tarot/decks/developer.ts'
 import type { ReadingState } from '../../domain/tarot/reading.ts'
-import { canPlace, interpretCard } from '../../domain/tarot/reading.ts'
+import { canPlace, interpret, placedPairs } from '../../domain/tarot/reading.ts'
 import { CardBadge } from './card-badge.tsx'
 import { CardDetails } from './card-details.tsx'
 import { Icon } from './icons.tsx'
@@ -34,12 +34,19 @@ export function ReadingSpread(
         ? state.placements
         : {}
     const completedState = state.status === 'complete' ? state : null
+    // All cards are placed before any reveal, so this picks the same wording as completion.
+    const interpretation =
+      state.status === 'ready' || state.status === 'revealing'
+        ? interpret(developerDeck, {
+            question: state.question,
+            pairs: placedPairs(developerDeck, state.placements),
+          })
+        : completedState?.interpretation
     const revealedCards = positions.flatMap((position, positionIndex) => {
       const card =
-        completedState?.interpretation.cards.find((item) => item.positionId === position.id) ??
-        (placements[position.id]?.revealed
-          ? interpretCard(developerDeck, position.id, placements[position.id].cardId)
-          : undefined)
+        completedState || placements[position.id]?.revealed
+          ? interpretation?.cards.find((item) => item.positionId === position.id)
+          : undefined
       return card ? [{ card, position, positionIndex }] : []
     })
     const placed = `${Object.keys(placements).length} of ${positions.length} placed`

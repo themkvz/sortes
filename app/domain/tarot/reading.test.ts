@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 
-import * as assert from 'remix/assert'
-
 import type { Deck } from './deck.ts'
 import { developerDeck } from './decks/developer.ts'
 import {
@@ -319,7 +317,7 @@ describe('verdict', () => {
   }
 
   const EXPECTED_VERDICT =
-    'The setup: old decisions are still doing useful work. The snag: the code keeps getting cleaner while the release keeps slipping. Your next move: cut one requirement and finish the remaining loop.'
+    'It starts here: the oldest part of the project is also the most reliable. What gets in the way: the code keeps getting cleaner while the release keeps slipping. What helps: show it to one real person this week.'
 
   // A deck holding only the paired cards, in placement order, makes the hidden choices known.
   function interpretationFor(
@@ -366,22 +364,18 @@ describe('verdict', () => {
     const mvpCard = result.cards.find((c) => c.cardId === 'mvp')
     if (!mvpCard) throw new Error('Expected matching card')
     expect(mvpCard.positionId).toBe('context')
-    expect(mvpCard.meaning).toBe('A small thing that works has met real users.')
+    expect([
+      'A small thing that works has met real users.',
+      'The simple version already answers the main question.',
+    ]).toContain(mvpCard.meaning)
   })
 
-  test('both templates compose without leftover placeholders or doubled punctuation', () => {
-    for (const prefix of ['The setup:', 'The cards show that']) {
-      let found = false
-      for (let i = 0; i < 200 && !found; i++) {
-        const { verdict } = interpretationFor(`${GOLDEN_QUESTION} ${i}`, GOLDEN_PAIRS)
-        if (verdict.startsWith(prefix)) {
-          expect(verdict).not.toMatch(/\{[^}]*\}/)
-          expect(verdict).not.toMatch(/\.\./)
-          found = true
-        }
-      }
-      assert.ok(found, `expected to find a question selecting the "${prefix}" template`)
+  test('one card set reaches every template and variant combination', () => {
+    const verdicts = new Set<string>()
+    for (let i = 0; i < 2000; i++) {
+      verdicts.add(interpretationFor(`${GOLDEN_QUESTION} ${i}`, GOLDEN_PAIRS).verdict)
     }
+    expect(verdicts.size).toBe(48)
   })
 
   test('two different questions can select different templates, demonstrating question-based variation', () => {
@@ -428,9 +422,9 @@ describe('generic deck', () => {
       name: `Orb ${index}`,
       shortDescription: `A glowing orb numbered ${index}.`,
       meanings: {
-        yesterday: meaning(`orb ${index} remembers yesterday`),
-        today: meaning(`orb ${index} glows today`),
-        tomorrow: meaning(`orb ${index} predicts tomorrow`),
+        yesterday: [meaning(`orb ${index} remembers yesterday`)],
+        today: [meaning(`orb ${index} glows today`)],
+        tomorrow: [meaning(`orb ${index} predicts tomorrow`)],
       },
     })),
     prompts: ['What does the orb say?'],

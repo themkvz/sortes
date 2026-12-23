@@ -14,18 +14,18 @@ anyone exploring Remix 3 beyond "hello world".
 ## Features
 
 - **Three-card spread.** Context, Problem, and Advice positions, drawn from nine hidden choices
-  out of a 16-card Developer Tarot deck (The Legacy System, Friday Deploy, Green CI, ...).
+  out of a 22-card Developer Tarot deck (The Legacy System, Friday Deploy, Green CI, ...).
 - **Ask or be surprised.** One primary button switches between `Ask` and `Surprise me`, which
   picks a prompt for you.
 - **Drag, click, tap, or keyboard.** Drag a card into a slot with the mouse, or select and place
   it with click, tap, or keys. Reduced motion is respected.
-- **Deterministic verdicts.** The same question and cards always give the same reading, in any
-  pick or reveal order.
+- **Deterministic verdicts.** Each card has two wordings per position. The same question and
+  cards always give the same reading, in any pick or reveal order.
 - **Shareable results.** A completed reading can be shared as a read-only link that works
   without JavaScript. Sharing always asks for confirmation first.
 - **Survives a reload.** The reading in progress is restored from an encrypted session cookie.
   No accounts, no database, no analytics.
-- **Original artwork.** 16 engraved card fronts and a shared card back, served as optimized
+- **Original artwork.** 22 engraved card fronts and a shared card back, served as optimized
   WebP files.
 
 ![The empty board waiting for a question, with nine face-down cards](docs/screenshot-board.png)
@@ -51,10 +51,11 @@ Notable decisions:
 - **Invalid moves are no-ops.** A transition that isn't allowed returns the same state object,
   so the UI can't reach an impossible state.
 - **Deterministic interpretation.** An FNV-1a hash of the question and card pairs picks the
-  verdict template. A pinned golden vector guards it in tests.
+  verdict template and each card's wording. A pinned golden vector guards it in tests.
 - **Share links carry data, not IDs.** `/r/:payload` is unpadded base64url JSON
   (`{ v: 1, d, s, q, c }`), size-limited and validated before use. Nothing is stored on the
-  server. Shared pages send `no-store`, `no-referrer`, and `noindex`.
+  server. Shared pages send `no-store`, `no-referrer`, and `noindex`. A link keeps the question
+  and cards, not the wording: after a content update, an old link may read differently.
 - **No styling or icon dependencies.** Co-located `css()` mixins, design tokens as CSS custom
   properties in `app/actions/document.tsx`, and inline lucide SVGs.
 - **Specs before code.** Behavior is specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec)

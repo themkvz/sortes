@@ -119,3 +119,16 @@ cwebp -quiet -q 82 -m 6 -resize 492 0 design/card-fronts/<card-id>.png -o public
 | cache | 492x697 | 49,338 |
 | code-review | 492x697 | 33,862 |
 | rollback | 492x697 | 41,042 |
+
+## Six cards added on 2026-12-23
+
+The user approved these six fronts on 2026-12-23 after reviewing them at full size and at 82 × 116 pixels next to existing cards. They were generated with the built-in ImageGen tool through `codex exec`, using the prompt template, reference image and arguments above (the reference passed as an absolute path). `memory-leak` and `off-by-one` are second renderings with revised subjects.
+
+| Card ID | Subject | Source pixels | Source bytes | WebP pixels | WebP bytes |
+| --- | --- | --- | --- | --- | --- |
+| [flaky-test](flaky-test.png) | A balance scale whose two pans hold the same stone, tipping to one side. | 1055 × 1491 | 2,387,610 | 492x696 | 27,890 |
+| [memory-leak](memory-leak.png) | An upright water jug with one large jagged crack in its side, water leaking from the crack into a row of bowls that are already full. | 1051 × 1496 | 2,686,227 | 492x701 | 40,714 |
+| [race-condition](race-condition.png) | Two runners reaching for the same single baton from opposite sides. | 1051 × 1496 | 2,450,786 | 492x701 | 29,690 |
+| [hotfix](hotfix.png) | A cracked pipe wrapped with a cloth bandage and a tight clamp. | 1051 × 1496 | 2,497,523 | 492x701 | 30,348 |
+| [off-by-one](off-by-one.png) | A short picket fence whose rails end early, with one lone post standing clearly apart from it across a wide empty gap. | 1054 × 1492 | 2,456,606 | 492x697 | 19,148 |
+| [on-call](on-call.png) | A hand bell on a bedside table beside a burning candle. | 1054 × 1492 | 2,405,460 | 492x697 | 30,152 |

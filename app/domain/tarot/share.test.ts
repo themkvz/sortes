@@ -28,7 +28,7 @@ describe('shared reading codec', () => {
       ['advice', 'mvp'],
     ])
     expect(result.value.interpretation.verdict).toBe(
-      'The setup: old decisions are still doing useful work. The snag: the code keeps getting cleaner while the release keeps slipping. Your next move: cut one requirement and finish the remaining loop.',
+      'It starts here: the oldest part of the project is also the most reliable. What gets in the way: the code keeps getting cleaner while the release keeps slipping. What helps: show it to one real person this week.',
     )
     expect(result.value.interpretation).toEqual(
       interpret(developerDeck, {
@@ -56,6 +56,23 @@ describe('shared reading codec', () => {
     expect(result.value.question).toBe(canonicalQuestion)
     expect([...result.value.question].length).toBe(160)
     expect(token.length <= 2048).toBe(true)
+  })
+
+  test('round-trips a reading that contains a newer card', () => {
+    const question = 'Is it really a caching problem?'
+    const interpretation = interpret(developerDeck, {
+      question,
+      pairs: [
+        { positionId: 'context', cardId: 'flaky-test' },
+        { positionId: 'problem', cardId: 'off-by-one' },
+        { positionId: 'advice', cardId: 'on-call' },
+      ],
+    })
+    const token = encodeSharedReading({ question, interpretation })
+    expect(decodeSharedReading(token)).toEqual({
+      success: true,
+      value: { question, interpretation },
+    })
   })
 
   test('rejects malformed encodings, invalid UTF-8/JSON, and oversized tokens', () => {

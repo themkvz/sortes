@@ -202,10 +202,7 @@ export function reveal(deck: Deck, state: ReadingState, positionId: PositionId):
   const revealedCount = Object.values(nextPlacements).filter((entry) => entry.revealed).length
 
   if (revealedCount === deck.positions.length) {
-    const pairs = deck.positions.map((position) => ({
-      positionId: position.id,
-      cardId: nextPlacements[position.id].cardId,
-    }))
+    const pairs = placedPairs(deck, nextPlacements)
     return {
       status: 'complete',
       question: state.question,
@@ -229,45 +226,43 @@ function fnv1aHash(input: string): number {
   return hash
 }
 
-function findMeaning(deck: Deck, positionId: PositionId, cardId: string) {
-  const card = deck.cards.find((item) => item.id === cardId)
-  assert(card !== undefined, `Missing card ${cardId}`)
-  const meaning = card.meanings[positionId]
-  assert(meaning !== undefined, `Missing meaning for position ${positionId}`)
-  return { card, meaning }
-}
-
-export function interpretCard(
-  deck: Deck,
-  positionId: PositionId,
-  cardId: string,
-): CardInterpretation {
-  const { card, meaning } = findMeaning(deck, positionId, cardId)
-  return {
-    positionId,
-    cardId,
-    cardName: card.name,
-    shortDescription: card.shortDescription,
-    meaning: meaning.text,
-  }
+export function placedPairs(deck: Deck, placements: PlacementMap): CompletedReading['pairs'] {
+  return deck.positions.map((position) => ({
+    positionId: position.id,
+    cardId: placements[position.id].cardId,
+  }))
 }
 
 export function interpret(deck: Deck, reading: CompletedReading): Interpretation {
-  const cards = reading.pairs.map((pair) => interpretCard(deck, pair.positionId, pair.cardId))
-  const fragmentsByPosition = new Map<string, string>(
-    reading.pairs.map((pair) => [
-      pair.positionId,
-      findMeaning(deck, pair.positionId, pair.cardId).meaning.summaryFragment,
-    ]),
+  let hash = fnv1aHash(
+    JSON.stringify([reading.question, reading.pairs.map((pair) => [pair.positionId, pair.cardId])]),
   )
+  // Each pick consumes its own digits of the hash, so the choices vary independently.
+  const pick = <T>(items: ReadonlyArray<T>): T => {
+    const item = items[hash % items.length]
+    assert(item !== undefined, 'Missing deck content')
+    hash = Math.floor(hash / items.length)
+    return item
+  }
 
-  const seed = JSON.stringify([
-    reading.question,
-    reading.pairs.map((pair) => [pair.positionId, pair.cardId]),
-  ])
-
-  const templateIndex = fnv1aHash(seed) % deck.templates.length
-  const template = deck.templates[templateIndex]
+  // The template is picked first, then one variant per position in spread order.
+  const template = pick(deck.templates)
+  const fragmentsByPosition = new Map<string, string>()
+  const cards = reading.pairs.map(({ positionId, cardId }) => {
+    const card = deck.cards.find((item) => item.id === cardId)
+    assert(card !== undefined, `Missing card ${cardId}`)
+    const variants = card.meanings[positionId]
+    assert(variants !== undefined, `Missing meaning for position ${positionId}`)
+    const meaning = pick(variants)
+    fragmentsByPosition.set(positionId, meaning.summaryFragment)
+    return {
+      positionId,
+      cardId,
+      cardName: card.name,
+      shortDescription: card.shortDescription,
+      meaning: meaning.text,
+    }
+  })
   const verdict = template.replace(
     /\{([^{}]*)\}/g,
     (_match, token: string) => fragmentsByPosition.get(token) ?? '',
