@@ -43,20 +43,6 @@ export const spreadRowStyle = css({
   alignItems: 'flex-start',
   gap: '12px',
   '@media (min-width: 768px)': { gap: '54px' },
-  '@media (min-width: 1024px)': {
-    '&::before, &::after': {
-      content: '""',
-      position: 'absolute',
-      zIndex: -1,
-      top: '50%',
-      left: '50%',
-      borderRadius: '50%',
-      pointerEvents: 'none',
-      transform: 'translate(-50%, -50%)',
-    },
-    '&::before': { width: '970px', height: '720px', border: '1px solid #68B5A20A' },
-    '&::after': { width: '740px', height: '550px', border: '1px solid #F1A64B0D' },
-  },
 })
 export const slotWrapStyle = css({
   position: 'relative',
@@ -91,6 +77,8 @@ export const slotLabelStyle = css({
   color: 'var(--color-text-muted)',
 })
 export const detailsListStyle = css({
+  // Above the light that spills from a card as it turns.
+  position: 'relative',
   display: 'grid',
   gridTemplateColumns: '1fr',
   gap: '24px',

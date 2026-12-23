@@ -70,8 +70,15 @@ export function Document(handle: Handle<DocumentProps>) {
             '--radius-card': '12px',
             '--radius-panel': '16px',
             margin: 0,
-            background:
-              'radial-gradient(115% 105% at 50% 42%, #18231D 0%, #0A0D0C 100%), var(--color-table)',
+            // Mist over a table lit from the middle, then a vignette from the base gradient.
+            background: [
+              'radial-gradient(60% 34% at 18% 30%, rgba(104, 181, 162, 0.13), transparent)',
+              'radial-gradient(52% 30% at 86% 58%, rgba(104, 181, 162, 0.11), transparent)',
+              'radial-gradient(70% 26% at 50% 100%, rgba(104, 181, 162, 0.12), transparent)',
+              'radial-gradient(46% 42% at 50% 52%, rgba(241, 166, 75, 0.09), transparent)',
+              'radial-gradient(95% 90% at 50% 46%, #17302A 0%, #0D1714 55%, #070A09 100%)',
+              'var(--color-table)',
+            ].join(', '),
             color: 'var(--color-text)',
             fontFamily: 'var(--font-body)',
             '@media (prefers-reduced-motion: reduce)': {

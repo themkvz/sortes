@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
 import type { Interpretation } from '../../domain/tarot/reading.ts'
+import { EngravedFrame } from './engraved-frame.tsx'
 import { Icon } from './icons.tsx'
 import { sheenStyle } from './magic.styles.ts'
 import { Sparkles } from './sparkles.tsx'
@@ -18,6 +19,7 @@ export function ReadingResult(
   return () => (
     <section aria-label="Reading result" mix={resultStyle}>
       <div data-restored={handle.props.restored || undefined} mix={resultPanelStyle}>
+        <EngravedFrame />
         <p data-result-question>{handle.props.question}</p>
         <h2 tabIndex={-1} data-verdict>
           <Icon name="sparkles" size={16} />
@@ -26,7 +28,7 @@ export function ReadingResult(
         <p data-result-verdict>{handle.props.interpretation.verdict}</p>
         {!handle.props.restored && (
           <>
-            <span mix={sheenStyle} style={{ '--sheen-delay': '600ms' }} />
+            <span mix={sheenStyle} />
             <Sparkles count={16} mode="burst" seed={9} reach={260} delayMs={350} />
           </>
         )}
@@ -55,9 +57,14 @@ const resultPanelStyle = css({
   flexDirection: 'column',
   alignItems: 'center',
   gap: '12px',
-  padding: '40px 32px 44px',
+  padding: '64px 56px 68px',
+  '--frame-color': '#2F6B5B',
+  '--frame-accent': '#B0701F',
+  '--frame-corner-small': '30px',
   borderRadius: 'var(--radius-panel)',
-  background: 'var(--color-card-face)',
+  background:
+    'radial-gradient(120% 130% at 50% 40%, transparent 45%, rgba(150, 104, 46, 0.32)), var(--color-card-face)',
+  boxShadow: '0 24px 60px rgba(0, 0, 0, 0.5)',
   color: 'var(--color-card-ink)',
   textAlign: 'center',
   // The verdict rises into place; only opacity and transform move, so it stays smooth.
@@ -69,7 +76,7 @@ const resultPanelStyle = css({
   },
   '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
   '&[data-restored]': { transition: 'none' },
-  '@media (max-width: 599px)': { padding: '28px 20px 32px' },
+  '@media (max-width: 599px)': { padding: '44px 28px 48px' },
   '& [data-result-question]': {
     margin: 0,
     fontSize: '15px',
@@ -90,16 +97,18 @@ const resultPanelStyle = css({
     '& svg': { color: '#B0701F' },
   },
   '& [data-result-verdict]': {
-    maxWidth: '34ch',
+    maxWidth: '32ch',
     margin: 0,
     fontFamily: 'var(--font-display)',
-    fontSize: '28px',
-    lineHeight: 1.35,
+    fontSize: '34px',
+    lineHeight: 1.25,
     textWrap: 'balance',
-    '@media (max-width: 599px)': { fontSize: '22px' },
+    '@media (max-width: 599px)': { fontSize: '24px' },
   },
 })
 const resultActionsStyle = css({
+  // Above the verdict's shadow.
+  position: 'relative',
   display: 'flex',
   flexWrap: 'wrap',
   justifyContent: 'center',

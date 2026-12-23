@@ -27,7 +27,8 @@ export function Sparkles(handle: Handle<SparklesProps>) {
       <span aria-hidden="true" mix={sparkleFieldStyle}>
         {Array.from({ length: count }, (_, index) => {
           const random = (salt: number) => unit(seed * 131 + index * 17 + salt)
-          const size = `${4 + Math.round(random(1) * 6)}px`
+          // Cubed, so a few stars are large and most stay small.
+          const size = `${4 + Math.round(random(1) ** 3 * 14)}px`
           const style =
             mode === 'burst'
               ? (() => {

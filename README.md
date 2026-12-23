@@ -9,7 +9,7 @@ Built as a small, complete product on [Remix 3](https://remix.run/) and Bun: ser
 pages, one interactive island, a pure domain layer, and browser tests. Useful as a reference for
 anyone exploring Remix 3 beyond "hello world".
 
-![A completed reading: Legacy System, Infinite Refactor, and MVP with the verdict](docs/screenshot-result.png)
+![A completed reading: MVP, Hotfix, and Race Condition with the verdict](docs/screenshot-result.png)
 
 ## Features
 

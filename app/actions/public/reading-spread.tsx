@@ -4,10 +4,12 @@ import { on } from 'remix/component'
 import { developerDeck } from '../../domain/tarot/decks/developer.ts'
 import type { ReadingState } from '../../domain/tarot/reading.ts'
 import { canPlace, interpret, placedPairs } from '../../domain/tarot/reading.ts'
+import { Astrolabe } from './astrolabe.tsx'
 import { CardBadge } from './card-badge.tsx'
 import { CardDetails } from './card-details.tsx'
+import { EngravedFrame } from './engraved-frame.tsx'
 import { Icon } from './icons.tsx'
-import { breathingOrbStyle, floatStyle, tableRingsStyle, tableStarsStyle } from './magic.styles.ts'
+import { tableStarsStyle } from './magic.styles.ts'
 import * as styles from './reading-spread.styles.ts'
 import * as sharedStyles from './reading.styles.ts'
 import { RevealedCard } from './revealed-card.tsx'
@@ -63,30 +65,39 @@ export function ReadingSpread(
               `${revealedCards.length} of ${positions.length} revealed`,
             ]
     return (
-      <section aria-label="Your spread" mix={sharedStyles.spreadSectionStyle}>
+      <section
+        aria-label="Your spread"
+        data-idle={state.status === 'idle' || undefined}
+        mix={[
+          sharedStyles.spreadSectionStyle,
+          styles.idleSpreadStyle,
+          on('click', () => {
+            if (handle.props.state.status === 'idle') handle.props.onFocusInput()
+          }),
+        ]}
+      >
         <div mix={styles.spreadHeaderStyle}>
           <h2 mix={styles.spreadTitleStyle}>Your spread</h2>
-          {state.status !== 'idle' && (
+          {state.status === 'idle' ? (
+            <>
+              <p mix={styles.idleTitleStyle}>Ask your question first</p>
+              <p mix={styles.idleCopyStyle}>Then choose three hidden cards and place them here.</p>
+            </>
+          ) : (
             <p mix={styles.spreadInstructionStyle}>
               <span mix={styles.guideTextStyle}>{guide}</span>
               {progress && <span mix={styles.guideProgressStyle}>{progress}</span>}
             </p>
           )}
         </div>
-        <div mix={[sharedStyles.spreadRowStyle, tableRingsStyle]}>
+        <div mix={sharedStyles.spreadRowStyle}>
+          <Astrolabe
+            lit={positions.map((position) => !!placements[position.id])}
+            complete={!!completedState}
+          />
           <span mix={tableStarsStyle}>
-            <Sparkles count={18} mode="drift" seed={11} />
+            <Sparkles count={20} mode="drift" seed={11} />
           </span>
-          {state.status === 'idle' && (
-            <div mix={[styles.spreadGateStyle, on('click', () => handle.props.onFocusInput())]}>
-              <span aria-hidden="true" mix={breathingOrbStyle} />
-              <Sparkles count={12} mode="drift" seed={5} />
-              <p mix={[styles.spreadGateTitleStyle, floatStyle]}>Ask your question first</p>
-              <p mix={styles.spreadGateCopyStyle}>
-                Then choose three hidden cards and place them here.
-              </p>
-            </div>
-          )}
           {positions.map((position, positionIndex) => {
             const placement = placements[position.id]
             const isDropTarget = isDragging && dropTarget === position.id
@@ -132,6 +143,7 @@ export function ReadingSpread(
                       on('click', () => handle.props.onPut(position.id)),
                     ]}
                   >
+                    <EngravedFrame />
                     <span aria-hidden="true" data-slot-number>
                       {String(positionIndex + 1).padStart(2, '0')}
                     </span>

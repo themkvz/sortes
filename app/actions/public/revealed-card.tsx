@@ -2,12 +2,12 @@ import type { Handle } from 'remix/component'
 import { css, on, ref } from 'remix/component'
 
 import type { CardInterpretation } from '../../domain/tarot/reading.ts'
-import { sheenStyle } from './magic.styles.ts'
+import { lightSpillStyle } from './magic.styles.ts'
 import { Sparkles } from './sparkles.tsx'
 
 const seedOf = (text: string) => [...text].reduce((sum, char) => sum + char.charCodeAt(0), 0)
 
-const REVEAL_FLIP_DURATION_MS = 420
+const REVEAL_FLIP_DURATION_MS = 620
 const REVEAL_FLIP_EASING = 'cubic-bezier(0.3, 0.7, 0.2, 1)'
 
 /** A `settled` card was revealed before a reload: it shows face up without replaying effects. */
@@ -63,7 +63,7 @@ export function RevealedCard(handle: Handle<{ card: CardInterpretation; settled?
         </div>
         {!settled && (
           <>
-            <span mix={sheenStyle} style={{ '--sheen-delay': '260ms' }} />
+            <span mix={lightSpillStyle} />
             <Sparkles
               count={10}
               mode="burst"
@@ -97,6 +97,7 @@ const frontFaceStyle = css({
   inset: 0,
   overflow: 'hidden',
   borderRadius: 'var(--radius-card)',
+  boxShadow: '0 16px 32px rgba(0, 0, 0, 0.5)',
   background: 'var(--color-card-back)',
   backfaceVisibility: 'hidden',
   pointerEvents: 'none',

@@ -359,6 +359,45 @@ async function cardColumnAlignment(target: Page) {
   )
 }
 
+/** Which astrolabe sections are lit, in spread order. */
+async function litSections(target: Page) {
+  return target
+    .locator('[data-astrolabe] [data-section]')
+    .evaluateAll((sections) => sections.map((section) => section.hasAttribute('data-lit')))
+}
+
+/** Share of each astrolabe section's arc that is on screen, not faded out, and not under a card. */
+async function visibleSectionShares(target: Page) {
+  return target.locator('[data-astrolabe] [data-thick]').evaluateAll((arcs) => {
+    const covers = [
+      ...document.querySelectorAll('[data-position] > button, [data-choice], [data-front-frame]'),
+    ].map((element) => element.getBoundingClientRect())
+    return arcs.map((arc) => {
+      const dial = arc.closest('[data-astrolabe]')
+      const matrix = (arc as SVGGraphicsElement).getScreenCTM()
+      if (!dial || !matrix) throw new Error('The astrolabe is not rendered')
+      const { top, height } = dial.getBoundingClientRect()
+      const fadeEnd = Number(getComputedStyle(dial).maskImage.match(/([\d.]+)%\)$/)?.[1]) / 100
+      const radius = Number(arc.getAttribute('r'))
+      const half = Number.parseFloat(getComputedStyle(arc).strokeDashoffset)
+      const steps = 40
+      let visible = 0
+      for (let step = 0; step <= steps; step++) {
+        const angle = ((-half + (2 * half * step) / steps) * Math.PI) / 180
+        const { x, y } = new DOMPoint(
+          radius * Math.cos(angle),
+          radius * Math.sin(angle),
+        ).matrixTransform(matrix)
+        const isCovered = covers.some(
+          (box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom,
+        )
+        if (x >= 0 && x <= innerWidth && y >= top + height * fadeEnd && !isCovered) visible++
+      }
+      return visible / (steps + 1)
+    })
+  })
+}
+
 async function verdictFor(target: Page, question: string) {
   const faces = await target
     .locator('[aria-label="Your spread"] [data-card-details]')
@@ -468,7 +507,12 @@ describe('reading experience', () => {
     expect(Math.abs(duringHover.y - beforeHover.y)).toBeLessThanOrEqual(1)
     expect(Math.abs(duringHover.width - beforeHover.width)).toBeLessThanOrEqual(1)
     expect(Math.abs(duringHover.height - beforeHover.height)).toBeLessThanOrEqual(1)
-    expect(Math.abs(duringHover.height / duringHover.width - 116 / 82)).toBeLessThan(0.05)
+    // The fan tilts each card, so measure its own box rather than its bounding box.
+    const cardRatio = await firstChoice.evaluate((element) => {
+      const { offsetHeight, offsetWidth } = element as HTMLElement
+      return offsetHeight / offsetWidth
+    })
+    expect(Math.abs(cardRatio - 116 / 82)).toBeLessThan(0.05)
 
     for (const width of [1440, 1024, 1023, 768, 767, 390, 320]) {
       await page.setViewportSize({ width, height: 900 })
@@ -1082,6 +1126,51 @@ describe('reading experience', () => {
     },
   )
 
+  test('lights the astrolabe with each placed card and completely at the end', async () => {
+    const { page } = await setup()
+    const completed = page.locator('[data-astrolabe][data-complete]')
+    expect(await litSections(page)).toEqual([false, false, false])
+    await start(page, 'astrolabe progress')
+    const expected = [false, false, false]
+    for (const position of [2, 0, 1]) {
+      await page.locator('[data-choice]:not(:disabled)').first().click()
+      await page.getByRole('button', { name: `Place card in ${positions[position].label}` }).click()
+      expected[position] = true
+      expect(await litSections(page)).toEqual(expected)
+    }
+    expect(await completed.count()).toBe(0)
+    await page.getByRole('button', { name: 'Reveal all' }).click()
+    await page.locator('[data-verdict]').waitFor()
+    expect(await completed.count()).toBe(1)
+    expect(await litSections(page)).toEqual([true, true, true])
+    await page.getByRole('button', { name: 'Ask again' }).click()
+    expect(await litSections(page)).toEqual([false, false, false])
+    expect(await completed.count()).toBe(0)
+  })
+
+  test('keeps part of every astrolabe section in view at each width', async () => {
+    const { page } = await setup()
+    await start(page, 'astrolabe visibility')
+    for (const width of [1440, 1024, 1023, 900, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      const shares = await visibleSectionShares(page)
+      expect(shares).toHaveLength(3)
+      for (const share of shares) expect(share).toBeGreaterThan(0.2)
+    }
+  })
+
+  test('focuses the question from the idle guidance and places', async () => {
+    const { page } = await setup()
+    for (const target of [
+      page.getByText(IDLE_GATE),
+      page.locator(`[data-position="${positions[0].id}"]`),
+    ]) {
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await target.click()
+      await activeMatches(page, 'input')
+    }
+  })
+
   test('reveal all turns the remaining cards and completes the reading', async () => {
     const { page } = await setup()
     await start(page, 'reveal all question')
@@ -1126,6 +1215,7 @@ describe('reading experience', () => {
     await page.locator('input[readonly]').waitFor()
     expect(await page.getByRole('textbox', { name: 'YOUR QUESTION' }).inputValue()).toBe(question)
     expect(await page.locator('[data-choice][data-picked]').count()).toBe(1)
+    expect(await litSections(page)).toEqual([false, true, false])
     expect(await page.locator('button[type="submit"]').isDisabled()).toBe(true)
     expect(await page.locator('[data-choice]:not(:disabled)').count()).toBe(0)
     expect(await liveStatus(page)).toBe('Preparing the deck…')
@@ -1474,6 +1564,7 @@ describe('reading experience', () => {
     expect(response?.status()).toBe(200)
     await noJs.page.getByText('shared server rendered question').waitFor()
     expect(await noJs.page.locator('[data-position]').count()).toBe(3)
+    expect(await litSections(noJs.page)).toEqual([true, true, true])
     expect(
       await noJs.page
         .locator('[aria-label="Your spread"] [data-card-details]')
@@ -1649,7 +1740,7 @@ describe('reading experience', () => {
       await waitIdle(page)
       const fallbackColor = await page
         .getByRole('button', { name: /^Choose hidden card 1$/ })
-        .evaluate((element) => getComputedStyle(element).backgroundColor)
+        .evaluate((element) => getComputedStyle(element, '::before').backgroundColor)
       expect(fallbackColor).not.toBe('rgba(0, 0, 0, 0)')
       expect(fallbackColor).not.toBe('transparent')
       await complete(page, 'acceptance-question-fallback')

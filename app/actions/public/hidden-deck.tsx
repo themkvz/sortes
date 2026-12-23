@@ -7,6 +7,7 @@ import * as styles from './hidden-deck.styles.ts'
 
 // Depth of the deck's shallow arc: the outer cards sit this much lower than the centre one.
 const DECK_ARC_DEPTH_CSS_PX = 24
+const DECK_TILT_STEP_DEG = 1.25
 
 export function HiddenDeck(
   handle: Handle<{
@@ -31,6 +32,11 @@ export function HiddenDeck(
       return at < 0 || middle === 0
         ? 0
         : Math.round(DECK_ARC_DEPTH_CSS_PX * ((at - middle) / middle) ** 2)
+    }
+    // The deck fans out from its middle card.
+    const tilt = (index: number) => {
+      const at = inDeck.indexOf(index)
+      return at < 0 ? 0 : (at - (inDeck.length - 1) / 2) * DECK_TILT_STEP_DEG
     }
     return (
       <section aria-label="Hidden cards" mix={styles.deckSectionStyle}>
@@ -61,7 +67,11 @@ export function HiddenDeck(
               data-picked={(active && picked) || undefined}
               data-dragging={(dragging && draggedChoice === index) || undefined}
               data-choice={index}
-              style={{ '--deck-offset': `${offset(index)}px` }}
+              style={{
+                '--deck-offset': `${offset(index)}px`,
+                '--deck-tilt': `${tilt(index)}deg`,
+                '--float-delay': `${index * -0.7}s`,
+              }}
               mix={[
                 styles.cardBackStyle,
                 on('click', () => handle.props.onChoose(index)),

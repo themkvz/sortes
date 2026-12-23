@@ -5,6 +5,7 @@ import { developerDeck } from '../domain/tarot/decks/developer.ts'
 import type { SharedReading } from '../domain/tarot/share.ts'
 import { Document } from './document.tsx'
 import { PageShell } from './home-page.tsx'
+import { Astrolabe } from './public/astrolabe.tsx'
 import { CardDetails } from './public/card-details.tsx'
 import { ReadingResult } from './public/reading-result.tsx'
 import * as readingStyles from './public/reading.styles.ts'
@@ -18,6 +19,7 @@ export function SharedReadingPage(handle: Handle<{ reading: SharedReading }>) {
         <SiteHeader />
         <section aria-label="Your spread" mix={readingStyles.spreadSectionStyle}>
           <div mix={readingStyles.spreadRowStyle}>
+            <Astrolabe complete />
             {developerDeck.positions.map((position) => {
               const card = handle.props.reading.interpretation.cards.find(
                 (item) => item.positionId === position.id,

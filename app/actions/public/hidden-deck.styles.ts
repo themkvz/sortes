@@ -29,11 +29,12 @@ export const deckGridStyle = css({
   display: 'flex',
   flexWrap: 'wrap',
   justifyContent: 'center',
-  gap: '10px 14px',
+  gap: '12px 34px',
   width: '100%',
-  maxWidth: '390px',
+  // Three cards and their gaps, so a fourth always wraps.
+  maxWidth: '270px',
   margin: '0 auto',
-  '& > button': { flex: '0 0 calc((100% - 28px) / 3)' },
+  '& > button': { flex: '0 0 64px' },
   '@media (min-width: 1024px)': {
     flexWrap: 'nowrap',
     gap: '14px',
@@ -42,63 +43,67 @@ export const deckGridStyle = css({
     padding: '0 0 16px',
     alignItems: 'flex-start',
     // The shallow arc follows the cards still in the deck, set per card in --deck-offset.
-    '& > button': { flex: '0 0 82px', transform: 'translateY(var(--deck-offset, 0px))' },
+    '& > button': {
+      flex: '0 0 82px',
+      transform: 'translateY(var(--deck-offset, 0px)) rotate(var(--deck-tilt, 0deg))',
+    },
   },
 })
+// The button is the still hit area; its ::before is the card, free to float, lift and leave.
 export const cardBackStyle = css({
+  '@keyframes pt-float': { '0%': { translate: '0 0' }, '100%': { translate: '0 -4px' } },
   boxSizing: 'border-box',
   position: 'relative',
-  width: '100%',
-  minHeight: '64px',
-  aspectRatio: 'auto',
-  border: '1px solid var(--color-teal)',
+  aspectRatio: '82 / 116',
+  padding: 0,
+  border: '1px dashed transparent',
   borderRadius: '12px',
-  background: 'var(--color-card-back)',
+  background: 'transparent',
   cursor: 'pointer',
-  transition: 'background-color 280ms ease-out, border-color 280ms ease-out',
-  // The artwork is its own layer so it can leave the deck while the slot stays in place.
   '&::before': {
     content: '""',
+    boxSizing: 'border-box',
     position: 'absolute',
-    inset: 0,
+    inset: '-1px',
+    border: '1px solid var(--color-teal)',
     borderRadius: 'inherit',
-    background: 'url(/cards/card-back.webp) center / auto 52px no-repeat',
-    transition: 'opacity 280ms ease-out, transform 280ms ease-out',
+    background: 'var(--color-card-back) url(/cards/card-back.webp) center / contain no-repeat',
+    boxShadow: '0 8px 16px rgba(0, 0, 0, 0.45)',
+    transition:
+      'opacity 280ms ease-out, transform 280ms cubic-bezier(0.16, 1, 0.3, 1), border-color 280ms ease-out, box-shadow 280ms ease-out',
+    animation: 'pt-float 3.4s ease-in-out var(--float-delay, 0s) infinite alternate',
     pointerEvents: 'none',
   },
-  '&:disabled:not([data-picked])': { opacity: 0.55 },
+  // Dimmed rather than transparent, so the table does not show through the cards.
+  '&:disabled:not([data-picked])': { filter: 'brightness(0.6)' },
   // A placed card lifts out of the deck and leaves an empty outline behind.
-  '&[data-picked], &[data-dragging]': {
-    background: 'transparent',
-    borderStyle: 'dashed',
-    borderColor: 'var(--color-border)',
-  },
+  '&[data-picked], &[data-dragging]': { borderColor: 'var(--color-border)' },
   // After its lift-out, a placed card leaves the deck and the remaining cards close the gap.
-  '&[data-picked]': {
-    display: 'none',
-    transition:
-      'display 280ms allow-discrete, background-color 280ms ease-out, border-color 280ms ease-out',
-  },
+  '&[data-picked]': { display: 'none', transition: 'display 280ms allow-discrete' },
   '&[data-dragging]': { cursor: 'grabbing' },
   '&[data-picked]::before, &[data-dragging]::before': {
     opacity: 0,
     transform: 'translateY(-24px) scale(0.92)',
   },
+  '&[data-selected]::before': {
+    borderColor: 'var(--color-amber)',
+    boxShadow: '0 16px 30px rgba(241, 166, 75, 0.38)',
+  },
+  '&[data-selected]::before, &[data-selected] > [data-badge]': { transform: 'translateY(-10px)' },
   '@media (hover: hover) and (pointer: fine)': {
-    '&:not(:disabled):not([data-selected]):hover': {
+    '&:not(:disabled):not([data-selected]):not([data-dragging]):hover::before': {
       borderColor: 'var(--color-amber)',
-      boxShadow: '0 10px 18px #00000088',
+      boxShadow: '0 16px 30px rgba(241, 166, 75, 0.38)',
     },
   },
-  '@media (min-width: 1024px)': {
-    minHeight: '116px',
-    aspectRatio: '82 / 116',
-    '&::before': { backgroundSize: 'contain' },
+  '@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)': {
+    '&:not(:disabled):not([data-selected]):not([data-dragging]):hover::before': {
+      transform: 'translateY(-10px)',
+    },
   },
   '@media (prefers-reduced-motion: reduce)': {
-    transition: 'none',
     '&[data-picked]': { transition: 'none' },
-    '&::before': { transition: 'none' },
+    '&::before': { animation: 'none', transition: 'none' },
   },
   '&:focus-visible': { outline: '2px solid var(--color-focus)', outlineOffset: '2px' },
 })

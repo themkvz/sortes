@@ -46,7 +46,7 @@ export const sparkleStyle = css({
   },
 })
 
-// A soft band of light that crosses its parent once, after a reveal or the verdict appears.
+// A soft band of light that crosses the verdict once, after it appears.
 export const sheenStyle = css({
   '@keyframes pt-sheen': {
     '0%': { transform: 'translateX(-120%) skewX(-18deg)', opacity: 0 },
@@ -66,36 +66,9 @@ export const sheenStyle = css({
     width: '45%',
     background: 'linear-gradient(90deg, transparent, rgba(255, 244, 214, 0.55), transparent)',
     opacity: 0,
-    animation: 'pt-sheen 1100ms cubic-bezier(0.3, 0.6, 0.2, 1) var(--sheen-delay, 0ms) both',
+    animation: 'pt-sheen 1100ms cubic-bezier(0.3, 0.6, 0.2, 1) 600ms both',
   },
   [REDUCED]: { display: 'none' },
-})
-
-export const breathingOrbStyle = css({
-  '@keyframes pt-breathe': {
-    '0%': { opacity: 0.35, transform: 'translate(-50%, -50%) scale(0.85)' },
-    '100%': { opacity: 0.7, transform: 'translate(-50%, -50%) scale(1.1)' },
-  },
-  position: 'absolute',
-  top: '50%',
-  left: '50%',
-  width: 'min(640px, 100%)',
-  height: '100%',
-  borderRadius: '50%',
-  background: 'radial-gradient(closest-side, rgba(241, 166, 75, 0.28), transparent)',
-  pointerEvents: 'none',
-  transform: 'translate(-50%, -50%)',
-  animation: 'pt-breathe 4.8s ease-in-out infinite alternate',
-  [REDUCED]: { animation: 'none' },
-})
-
-export const floatStyle = css({
-  '@keyframes pt-float': {
-    '0%': { transform: 'translateY(0)' },
-    '100%': { transform: 'translateY(-6px)' },
-  },
-  animation: 'pt-float 3.6s ease-in-out infinite alternate',
-  [REDUCED]: { animation: 'none' },
 })
 
 // The question button: a light sweep every few seconds and a twinkling icon while it waits.
@@ -135,23 +108,30 @@ export const ctaMagicStyle = css({
   },
 })
 
-// Slow-turning rings and drifting stars on the table under the spread.
-export const tableRingsStyle = css({
-  '@keyframes pt-turn': {
-    '0%': { transform: 'translate(-50%, -50%) rotate(0deg)' },
-    '100%': { transform: 'translate(-50%, -50%) rotate(360deg)' },
+// Light that escapes from under a card as it turns over, then fades into the table.
+export const lightSpillStyle = css({
+  '@keyframes pt-spill': {
+    '0%': { opacity: 0, transform: 'scale(0.6)' },
+    '35%': { opacity: 1, transform: 'scale(1)' },
+    '100%': { opacity: 0, transform: 'scale(1.2)' },
   },
-  '@media (min-width: 1024px)': {
-    '&::before': { animation: 'pt-turn 120s linear infinite' },
-    '&::after': { animation: 'pt-turn 90s linear infinite reverse' },
-  },
-  [REDUCED]: { '&::before, &::after': { animation: 'none' } },
+  position: 'absolute',
+  zIndex: -1,
+  inset: '-32%',
+  borderRadius: '50%',
+  background:
+    'radial-gradient(closest-side, rgba(255, 226, 168, 0.95), rgba(241, 166, 75, 0.5) 55%, transparent)',
+  opacity: 0,
+  pointerEvents: 'none',
+  animation: 'pt-spill 1300ms cubic-bezier(0.16, 1, 0.3, 1) both',
+  [REDUCED]: { display: 'none' },
 })
 
+// Drifting stars on the table under the spread.
 export const tableStarsStyle = css({
   position: 'absolute',
   zIndex: -1,
-  inset: '-48px 0',
+  inset: '-120px -160px',
   overflow: 'hidden',
   pointerEvents: 'none',
 })
